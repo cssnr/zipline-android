@@ -192,7 +192,7 @@ class UploadFragment : Fragment() {
             player.setMediaSource(mediaSource)
             player.prepare()
 
-        } else if (isGlideMime(mimeType.toString())) {
+        } else if (isGlideMime(mimeType)) {
             Log.d("Upload[onViewCreated]", "GLIDE")
             binding.imageHolder.visibility = View.VISIBLE
 
@@ -200,7 +200,7 @@ class UploadFragment : Fragment() {
             // .diskCacheStrategy(DiskCacheStrategy.NONE)
             Glide.with(binding.imagePreview).load(uri).into(binding.imagePreview)
 
-        } else if (mimeType?.startsWith("text/") == true || isCodeMime(mimeType!!)) {
+        } else if (mimeType?.startsWith("text/") == true || isCodeMime(mimeType)) {
             Log.d("Upload[onViewCreated]", "WEBVIEW")
             webView = WebView(ctx)
             binding.contentLayout.addView(webView)
@@ -480,8 +480,8 @@ fun Context.copyToClipboard(url: String) {
 //    context.startActivity(Intent.createChooser(shareIntent, null))
 //}
 
-fun isGlideMime(mimeType: String): Boolean {
-    return when (mimeType.lowercase()) {
+fun isGlideMime(mimeType: String?): Boolean {
+    return when (mimeType?.lowercase()) {
         "image/jpeg",
         "image/png",
         "image/gif",
@@ -493,7 +493,8 @@ fun isGlideMime(mimeType: String): Boolean {
     }
 }
 
-fun isCodeMime(mimeType: String): Boolean {
+fun isCodeMime(mimeType: String?): Boolean {
+    if (mimeType == null) return false
     if (mimeType.startsWith("text/x-script")) return true
     return when (mimeType.lowercase()) {
         "application/atom+xml",
@@ -519,8 +520,9 @@ fun isCodeMime(mimeType: String): Boolean {
     }
 }
 
-fun getGenericIcon(mimeType: String): Int = when {
+fun getGenericIcon(mimeType: String?): Int = when {
     isCodeMime(mimeType) -> R.drawable.md_code_blocks_24px
+    mimeType == null -> R.drawable.md_unknown_document_24px
     mimeType.startsWith("application/json") -> R.drawable.md_file_json_24px
     mimeType.startsWith("application/pdf") -> R.drawable.md_picture_as_pdf_24px
     mimeType.startsWith("image/gif") -> R.drawable.md_gif_box_24px
