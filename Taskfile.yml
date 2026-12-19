@@ -2,7 +2,7 @@
 version: "3"
 
 vars:
-  GRADLEW: 'gradlew{{if eq OS "windows"}}.bat{{end}}'
+  GRADLEW: '{{if eq OS "windows"}}gradlew.bat{{else}}./gradlew{{end}}'
   PACKAGE: org.cssnr.zipline.dev
   ACTIVITY: org.cssnr.zipline.MainActivity
 

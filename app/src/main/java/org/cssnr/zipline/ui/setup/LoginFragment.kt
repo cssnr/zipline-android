@@ -3,6 +3,7 @@ package org.cssnr.zipline.ui.setup
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -15,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -63,8 +65,30 @@ class LoginFragment : Fragment() {
     private val navController by lazy { findNavController() }
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(requireContext()) }
 
+    private var pendingLoginAfterPermission = false
+
+    private val localNetworkPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            Log.d(LOG_TAG, "localNetworkPermissionLauncher: granted=$granted")
+            if (granted) {
+                if (pendingLoginAfterPermission) {
+                    pendingLoginAfterPermission = false
+                    lifecycleScope.launch { processLogin(requireContext()) }
+                }
+            } else {
+                pendingLoginAfterPermission = false
+                _binding?.loginButton?.isEnabled = true
+                showErrorAnimation(
+                    _binding?.loginButton,
+                    _binding?.loginError,
+                    "Local network permission required",
+                )
+            }
+        }
+
     companion object {
         const val LOG_TAG = "LoginFragment"
+        private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
     }
 
     override fun onCreateView(
@@ -230,9 +254,23 @@ class LoginFragment : Fragment() {
             return
         }
 
+        if (shouldRequestLocalNetworkPermission(host)) {
+            Log.i(LOG_TAG, "Local network permission required for host: $host")
+            pendingLoginAfterPermission = true
+            localNetworkPermissionLauncher.launch(ACCESS_LOCAL_NETWORK)
+            return
+        }
+
         val api = ServerApi(context, host)
         val auth: LoginData = api.login(host, user, pass, code)
         Log.d("loginButton", "auth: $auth")
+
+        if (auth.error != null && shouldRetryWithLocalNetworkPermission(host, auth.error)) {
+            Log.i(LOG_TAG, "Login blocked by local network permission; requesting and retrying.")
+            pendingLoginAfterPermission = true
+            localNetworkPermissionLauncher.launch(ACCESS_LOCAL_NETWORK)
+            return
+        }
         if (auth.totp) {
             Log.d("loginButton", "TOTP REQUIRED")
             showErrorAnimation(_binding?.loginButton, _binding?.loginError, "Two-Factor Required")
@@ -309,6 +347,70 @@ class LoginFragment : Fragment() {
         }
         binding.loginButton.isEnabled = true
         Log.d("loginButton", "lifecycleScope: DONE")
+    }
+
+    private fun shouldRetryWithLocalNetworkPermission(host: String, error: String): Boolean {
+        if (Build.VERSION.SDK_INT < 37) return false
+        if (ContextCompat.checkSelfPermission(requireContext(), ACCESS_LOCAL_NETWORK) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        val e = error.lowercase()
+        val looksBlocked = e.contains("permission") ||
+            e.contains("eperm") ||
+            e.contains("access denied") ||
+            e.contains("blocked") ||
+            e.contains("software caused connection abort")
+        // Preflight catches obvious local hosts; this catches local hostnames we
+        // couldn't classify (e.g. myserver.lan) when the OS blocks the connection.
+        return isLocalNetworkHost(host) || looksBlocked
+    }
+
+    private fun shouldRequestLocalNetworkPermission(host: String): Boolean {
+        if (Build.VERSION.SDK_INT < 37) return false
+        if (ContextCompat.checkSelfPermission(requireContext(), ACCESS_LOCAL_NETWORK) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return isLocalNetworkHost(host)
+    }
+
+    private fun isLocalNetworkHost(urlString: String): Boolean {
+        val uri = runCatching { urlString.toUri() }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        if (host == "localhost" || host.endsWith(".local") || host.endsWith(".internal")) {
+            return true
+        }
+        if (host == "127.0.0.1" || host == "0.0.0.0" || host == "::1") return true
+
+        val ipv4 = host.split('.')
+        if (ipv4.size == 4 && ipv4.all { it.toIntOrNull() != null }) {
+            val parts = ipv4.map { it.toInt() }
+            val a = parts[0]
+            val b = parts[1]
+            return when {
+                a == 10 -> true
+                a == 127 -> true
+                a == 169 && b == 254 -> true
+                a == 192 && b == 168 -> true
+                a == 172 && b in 16..31 -> true
+                a == 100 && b in 64..127 -> true // CGNAT
+                else -> false
+            }
+        }
+
+        // IPv6 ULA/link-local (fc00::/7, fe80::/10) or other literal
+        if (host.contains(':')) {
+            return host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe8") ||
+                host.startsWith("fe9") || host.startsWith("fea") || host.startsWith("feb")
+        }
+
+        // A bare hostname with no dot is commonly local (e.g. http://jammy:3000)
+        if (!host.contains('.')) return true
+
+        return false
     }
 
     private fun parseHost(urlString: String): String {
