@@ -46,6 +46,8 @@ class UploadMultiFragment : Fragment() {
 
     private lateinit var adapter: UploadMultiAdapter
 
+    private var uploadButtonLabel: CharSequence? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -235,11 +237,12 @@ class UploadMultiFragment : Fragment() {
         }
 
         // Upload Button
-        binding.uploadButton.text = resources.getQuantityString(
+        uploadButtonLabel = resources.getQuantityString(
             R.plurals.upload_multi,
             selectedUris.size,
             selectedUris.size
         )
+        binding.uploadButton.text = uploadButtonLabel
         binding.uploadButton.setOnClickListener {
             val currentUris = viewModel.selectedUris.value
             //Log.d("uploadButton", "currentUris: currentUris")
@@ -276,6 +279,12 @@ class UploadMultiFragment : Fragment() {
         Log.d("processMultiUpload", "api: $api")
         val results: MutableList<UploadedFiles> = mutableListOf()
         lifecycleScope.launch {
+            setUploadingState(
+                binding.uploadButton,
+                binding.uploadProgress,
+                uploading = true,
+                label = getString(R.string.tst_uploading_file),
+            )
             try {
                 if (!api.validateAuth()) {
                     showSnackbar("Authentication failed!", true)
@@ -357,6 +366,15 @@ class UploadMultiFragment : Fragment() {
                     .setPopUpTo(navController.graph.id, true)
                     .build()
             )
+        }.invokeOnCompletion {
+            _binding?.uploadButton?.post {
+                setUploadingState(
+                    _binding?.uploadButton,
+                    _binding?.uploadProgress,
+                    uploading = false,
+                    label = uploadButtonLabel,
+                )
+            }
         }
     }
 }
