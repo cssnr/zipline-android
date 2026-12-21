@@ -233,6 +233,12 @@ class TextFragment : Fragment() {
         Log.d("processUpload", "api: $api")
         showSnackbar(getString(R.string.tst_uploading_file))
         lifecycleScope.launch {
+            setUploadingState(
+                binding.uploadButton,
+                binding.uploadProgress,
+                uploading = true,
+                label = getString(R.string.tst_uploading_file),
+            )
             try {
                 if (!api.validateAuth()) {
                     showSnackbar("Authentication failed!", true)
@@ -280,6 +286,15 @@ class TextFragment : Fragment() {
                 withContext(Dispatchers.Main) {
                     this@processUpload.showSnackbar(msg, true)
                 }
+            }
+        }.invokeOnCompletion {
+            _binding?.uploadButton?.post {
+                setUploadingState(
+                    _binding?.uploadButton,
+                    _binding?.uploadProgress,
+                    uploading = false,
+                    label = "Upload Text",
+                )
             }
         }
     }
