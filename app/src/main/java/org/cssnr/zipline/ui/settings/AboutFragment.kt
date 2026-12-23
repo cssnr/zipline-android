@@ -88,7 +88,12 @@ class AboutFragment : Fragment() {
         binding.appVersion.text = "v$version"
         binding.appIdentifier.text = ctx.packageName
 
-        val releaseUrl = "${getString(R.string.github_url)}/releases/latest"
+        val versionName = packageInfo.versionName
+        val releaseUrl = if (versionName.isNullOrBlank()) {
+            "${getString(R.string.github_url)}/releases"
+        } else {
+            "${getString(R.string.github_url)}/releases/tag/$versionName"
+        }
         binding.appVersion.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, releaseUrl.toUri()))
         }
