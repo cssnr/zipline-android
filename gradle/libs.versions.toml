@@ -19,7 +19,7 @@ workRuntimeKtx = "2.12.0"
 swiperefreshlayout = "1.2.0"
 webkit = "1.18.0"
 room = "2.8.5"
-media3 = "1.11.1"
+media3 = "1.11.2"
 
 okhttp = "5.5.1"
 retrofit = "3.0.0"

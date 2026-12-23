@@ -13,7 +13,6 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -245,9 +244,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
         // Show App Info
-        findPreference<Preference>("app_info")?.setOnPreferenceClickListener {
-            Log.d("app_info", "showAppInfoDialog")
-            ctx.showAppInfoDialog()
+        val aboutPref = findPreference<Preference>("app_info")
+        val packageInfo = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        val appName = getString(R.string.app_name)
+        aboutPref?.title = "About $appName"
+        aboutPref?.summary = "More about $appName ${packageInfo.versionName}"
+        aboutPref?.setOnPreferenceClickListener {
+            Log.d("app_info", "setOnPreferenceClickListener")
+            navController.navigate(R.id.nav_action_settings_about, arguments)
             false
         }
 
@@ -384,41 +388,5 @@ class SettingsFragment : PreferenceFragmentCompat() {
         input.requestFocus()
         dialog.showKeyboard()
         dialog.show()
-    }
-
-    private fun Context.showAppInfoDialog() {
-        val inflater = LayoutInflater.from(this)
-        val view = inflater.inflate(R.layout.dialog_app_info, null)
-
-        val appId = view.findViewById<TextView>(R.id.app_identifier)
-        val versionName = view.findViewById<TextView>(R.id.version_name)
-        val githubLink = view.findViewById<TextView>(R.id.github_link)
-        val websiteLink = view.findViewById<TextView>(R.id.website_link)
-
-        githubLink.paint?.isUnderlineText = true
-        githubLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, githubLink.tag.toString().toUri()))
-        }
-        websiteLink.paint?.isUnderlineText = true
-        websiteLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, websiteLink.tag.toString().toUri()))
-        }
-
-        val packageInfo = this.packageManager.getPackageInfo(this.packageName, 0)
-        val formattedVersion = getString(
-            R.string.version_code_string,
-            packageInfo.versionName,
-            PackageInfoCompat.getLongVersionCode(packageInfo).toString()
-        )
-        Log.d("showAppInfoDialog", "formattedVersion: $formattedVersion")
-
-        appId.text = this.packageName
-        versionName.text = formattedVersion
-
-        MaterialAlertDialogBuilder(this)
-            .setView(view)
-            .setNegativeButton("Close", null)
-            .create()
-            .show()
     }
 }

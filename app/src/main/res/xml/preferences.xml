@@ -144,16 +144,16 @@
 
     <PreferenceCategory android:title="Application Information">
         <Preference
+            android:key="app_info"
+            android:title="About"
+            android:icon="@drawable/md_help_24px"
+            android:summary="More information" />
+
+        <Preference
             android:key="send_feedback"
             android:title="Send Feedback"
             android:icon="@drawable/md_thumb_up_24px"
             android:summary="Submit Suggestions or Bugs" />
-
-        <Preference
-            android:key="app_info"
-            android:title="Application Information"
-            android:icon="@drawable/md_mobile_info_24px"
-            android:summary="View Mobile App Details" />
 
         <Preference
             android:key="android_settings"
