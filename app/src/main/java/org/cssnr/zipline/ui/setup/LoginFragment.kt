@@ -297,6 +297,24 @@ class LoginFragment : Fragment() {
             val ctx = requireContext()
             val activity = requireActivity()
 
+            // Save user from login response immediately (may include totpSecret).
+            auth.user?.let { loginUser ->
+                try {
+                    val dao = org.cssnr.zipline.db.UserDatabase.getInstance(ctx).userDao()
+                    val repo = org.cssnr.zipline.db.UserRepository(dao)
+                    // totpEnabled comes from /auth/login response; persist it.
+                    val usedTotp = !code.isNullOrBlank()
+                    val totpOverride = when {
+                        loginUser.totpEnabled -> true
+                        usedTotp -> true
+                        else -> null
+                    }
+                    repo.updateUser(host, loginUser, totpEnabledOverride = totpOverride)
+                } catch (e: Exception) {
+                    Log.w(LOG_TAG, "Failed to store login user: ${e.message}")
+                }
+            }
+
             // NOTE: This updates in the background and does not block
             CoroutineScope(Dispatchers.IO).launch {
                 try {

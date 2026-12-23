@@ -19,7 +19,8 @@ data class UserEntity(
     val createdAt: String,
     val updatedAt: String,
     val role: String,
-    val totpSecret: String?
+    val totpSecret: String?,
+    val totpEnabled: Boolean = false,
 )
 
 @Dao
@@ -34,7 +35,7 @@ interface UserDao {
     suspend fun deleteAll()
 }
 
-@Database(entities = [UserEntity::class], version = 1, exportSchema = false)
+@Database(entities = [UserEntity::class], version = 2, exportSchema = false)
 abstract class UserDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
 
