@@ -1,19 +1,11 @@
 package org.cssnr.zipline.ui.settings
 
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
-import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -31,14 +23,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.cssnr.zipline.R
-import org.cssnr.zipline.api.FeedbackApi
 import org.cssnr.zipline.ui.dialogs.FolderFragment
-import org.cssnr.zipline.ui.dialogs.showKeyboard
-import org.cssnr.zipline.ui.showSnackbar
 import org.cssnr.zipline.work.enqueueWorkRequest
 
 class SettingsFragment : PreferenceFragmentCompat() {
@@ -235,14 +222,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
             false
         }
 
-        // Send Feedback
-        val sendFeedback = findPreference<Preference>("send_feedback")
-        sendFeedback?.setOnPreferenceClickListener {
-            Log.d("sendFeedback", "setOnPreferenceClickListener")
-            ctx.showFeedbackDialog()
-            false
-        }
-
         // Show App Info
         val aboutPref = findPreference<Preference>("app_info")
         val packageInfo = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
@@ -252,16 +231,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
         aboutPref?.setOnPreferenceClickListener {
             Log.d("app_info", "setOnPreferenceClickListener")
             navController.navigate(R.id.nav_action_settings_about, arguments)
-            false
-        }
-
-        // Open App Settings
-        findPreference<Preference>("android_settings")?.setOnPreferenceClickListener {
-            Log.d("android_settings", "setOnPreferenceClickListener")
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", ctx.packageName, null)
-            }
-            startActivity(intent)
             false
         }
 
@@ -326,67 +295,5 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 .setNegativeButton("Cancel", null)
                 .show()
         }
-    }
-
-    private fun Context.showFeedbackDialog() {
-        val inflater = LayoutInflater.from(this)
-        val view = inflater.inflate(R.layout.dialog_feedback, null)
-
-        val input = view.findViewById<EditText>(R.id.feedback_input)
-        val websiteLink = view.findViewById<TextView>(R.id.website_link)
-        val githubLink = view.findViewById<TextView>(R.id.github_link)
-
-        websiteLink.paint?.isUnderlineText = true
-        websiteLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, websiteLink.tag.toString().toUri()))
-        }
-        githubLink.paint?.isUnderlineText = true
-        githubLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, githubLink.tag.toString().toUri()))
-        }
-
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setView(view)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Send", null)
-            .create()
-
-        dialog.setOnShowListener {
-            val sendButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            sendButton.setOnClickListener {
-                sendButton.isEnabled = false
-                val message = input.text.toString().trim()
-                Log.d("showFeedbackDialog", "message: $message")
-                if (message.isNotEmpty()) {
-                    val api = FeedbackApi(this)
-                    lifecycleScope.launch {
-                        val response = withContext(Dispatchers.IO) { api.sendFeedback(message) }
-                        Log.d("showFeedbackDialog", "response: $response")
-                        if (response.isSuccessful) {
-                            findPreference<Preference>("send_feedback")?.isEnabled = false
-                            Log.d("showFeedbackDialog", "msg: Feedback Sent. Thank You!")
-                            dialog.dismiss()
-                            this@showFeedbackDialog.showSnackbar("Feedback Sent. Thank You!")
-                        } else {
-                            sendButton.isEnabled = true
-                            val params = Bundle().apply {
-                                putString("message", response.message())
-                                putString("code", response.code().toString())
-                            }
-                            Firebase.analytics.logEvent("feedback_failed", params)
-                            val msg = "Error: ${response.code()}"
-                            Log.d("showFeedbackDialog", "msg: $msg")
-                            input.error = msg
-                        }
-                    }
-                } else {
-                    sendButton.isEnabled = true
-                    input.error = "Feedback is Required"
-                }
-            }
-        }
-        input.requestFocus()
-        dialog.showKeyboard()
-        dialog.show()
     }
 }
