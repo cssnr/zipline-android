@@ -80,7 +80,7 @@
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="8dp"
                     android:background="?attr/selectableItemBackground"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
                     android:textColor="?attr/colorPrimary"
                     tools:text="v1.0.0 (1)" />
 
