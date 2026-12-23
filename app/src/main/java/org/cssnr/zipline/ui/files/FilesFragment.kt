@@ -245,13 +245,24 @@ class FilesFragment : Fragment() {
         Log.d("File[onViewCreated]", "filesAdapter.itemCount: ${filesAdapter.itemCount}")
         Log.d("File[onViewCreated]", "viewModel.filesData: ${viewModel.filesData.value?.size}")
 
-        if (!viewModel.filesData.value.isNullOrEmpty() && filesAdapter.itemCount == 0) {
+        val needsRefresh = viewModel.needsRefresh
+        if (needsRefresh) {
+            Log.i("File[onViewCreated]", "needsRefresh=true - clearing flag")
+            viewModel.needsRefresh = false
+        }
+
+        if (needsRefresh) {
+            Log.i("File[onViewCreated]", "CACHE DIRTY - refreshing files")
+            viewModel.selected.value = mutableSetOf()
+            filesAdapter.selected.clear()
+            binding.loadingSpinner.visibility = View.VISIBLE
+            lifecycleScope.launch { getFiles(perPage, reset = true) }
+        } else if (!viewModel.filesData.value.isNullOrEmpty() && filesAdapter.itemCount == 0) {
             Log.i("File[onViewCreated]", "LOAD FROM CACHE")
             filesAdapter.addData(viewModel.filesData.value!!)
             binding.loadingSpinner.visibility = View.GONE
         } else if (viewModel.filesData.value.isNullOrEmpty()) {
             lifecycleScope.launch { getFiles(perPage) }
-            // binding.loadingSpinner.visibility = View.GONE // getFiles handles this
         } else {
             Log.i("File[onViewCreated]", "ALREADY LOADED")
             binding.loadingSpinner.visibility = View.GONE

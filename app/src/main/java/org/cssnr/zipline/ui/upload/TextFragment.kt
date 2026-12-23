@@ -28,6 +28,7 @@ import org.cssnr.zipline.api.ServerApi
 import org.cssnr.zipline.databinding.FragmentTextBinding
 import org.cssnr.zipline.ui.dialogs.FolderFragment
 import org.cssnr.zipline.ui.dialogs.UploadOptionsDialog
+import org.cssnr.zipline.ui.files.FilesViewModel
 import org.cssnr.zipline.ui.showSnackbar
 
 class TextFragment : Fragment() {
@@ -36,6 +37,7 @@ class TextFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: UploadViewModel by activityViewModels()
+    private val filesViewModel: FilesViewModel by activityViewModels()
 
     private val navController by lazy { findNavController() }
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(requireContext()) }
@@ -253,6 +255,7 @@ class TextFragment : Fragment() {
                     withContext(Dispatchers.Main) {
                         if (uploadResponse != null) {
                             logFileUpload(true, "Text Upload")
+                            filesViewModel.needsRefresh = true
                             this@processUpload.copyToClipboard(uploadResponse.files.first().url)
                             this@processUpload.showSnackbar("Copied URL to Clipboard.")
                             val bundle = Bundle().apply {

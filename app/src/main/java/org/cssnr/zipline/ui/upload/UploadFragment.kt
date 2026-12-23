@@ -50,6 +50,7 @@ import org.cssnr.zipline.api.parseErrorBody
 import org.cssnr.zipline.databinding.FragmentUploadBinding
 import org.cssnr.zipline.ui.dialogs.FolderFragment
 import org.cssnr.zipline.ui.dialogs.UploadOptionsDialog
+import org.cssnr.zipline.ui.files.FilesViewModel
 import org.cssnr.zipline.ui.showSnackbar
 import org.json.JSONObject
 
@@ -59,6 +60,7 @@ class UploadFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: UploadViewModel by activityViewModels()
+    private val filesViewModel: FilesViewModel by activityViewModels()
 
     private val navController by lazy { findNavController() }
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(requireContext()) }
@@ -398,6 +400,7 @@ class UploadFragment : Fragment() {
                     logFileUpload()
                     val url = uploadResponse.files.first().url
                     Log.d("processUpload", "url: $url")
+                    filesViewModel.needsRefresh = true
                     withContext(Dispatchers.Main) {
                         copyToClipboard(url)
                         this@processUpload.showSnackbar("Copied URL to Clipboard.")
