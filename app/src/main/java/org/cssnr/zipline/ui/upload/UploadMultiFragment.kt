@@ -32,6 +32,7 @@ import org.cssnr.zipline.api.ServerApi.UploadedFiles
 import org.cssnr.zipline.databinding.FragmentUploadMultiBinding
 import org.cssnr.zipline.ui.dialogs.FolderFragment
 import org.cssnr.zipline.ui.dialogs.UploadOptionsDialog
+import org.cssnr.zipline.ui.files.FilesViewModel
 import org.cssnr.zipline.ui.showSnackbar
 
 class UploadMultiFragment : Fragment() {
@@ -40,6 +41,7 @@ class UploadMultiFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: UploadViewModel by activityViewModels()
+    private val filesViewModel: FilesViewModel by activityViewModels()
 
     private val navController by lazy { findNavController() }
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(requireContext()) }
@@ -335,6 +337,7 @@ class UploadMultiFragment : Fragment() {
                 logFileUpload(false, "All Uploads Failed", true)
                 return@launch
             }
+            filesViewModel.needsRefresh = true
             //val destUrl =
             //    if (results.size != 1) "${savedUrl}/dashboard/files/" else results.first().files.first().url
             //Log.d("processMultiUpload", "destUrl: $destUrl")

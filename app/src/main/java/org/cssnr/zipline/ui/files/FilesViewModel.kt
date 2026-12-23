@@ -11,6 +11,8 @@ class FilesViewModel : ViewModel() {
     var savedUrl: String? = null
         private set
 
+    var needsRefresh: Boolean = false
+
     fun setUrl(newUrl: String) {
         Log.d("setUrl", "newUrl: $newUrl")
         if (savedUrl == null) {
