@@ -1,7 +1,9 @@
 package org.cssnr.zipline.ui.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -89,6 +91,12 @@ class AboutFragment : Fragment() {
         val releaseUrl = "${getString(R.string.github_url)}/releases/latest"
         binding.appVersion.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, releaseUrl.toUri()))
+        }
+        binding.appIcon.setOnClickListener {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", ctx.packageName, null)
+            }
+            startActivity(intent)
         }
         binding.linkWebsite.setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, getString(R.string.website_url).toUri()))
