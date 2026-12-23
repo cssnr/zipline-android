@@ -49,19 +49,12 @@
                 android:id="@+id/heading_host"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginStart="2dp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?android:attr/textColorSecondary"
                 tools:text="example.com" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Tap avatar to change"
-                android:textAppearance="?attr/textAppearanceLabelSmall"
-                android:textColor="?android:attr/textColorSecondary" />
         </LinearLayout>
     </LinearLayout>
 
