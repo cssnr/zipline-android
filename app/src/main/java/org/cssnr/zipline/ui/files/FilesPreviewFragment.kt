@@ -11,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -348,21 +347,11 @@ class FilesPreviewFragment : Fragment() {
 
             fun injectContent() {
                 val wv = webView ?: return
-                if (injected || !pageReady) return
+                if (!pageReady || injected) return
                 val js = contentJs ?: return
                 injected = true
-                Log.d("FilesPreviewFragment", "injecting content pageReady=$pageReady")
+                Log.d("FilesPreviewFragment", "injecting content")
                 wv.evaluateJavascript(js, null)
-                binding.previewProgress.visibility = View.GONE
-            }
-
-            fun showPlainTextFallback(content: String, wv: WebView) {
-                if (injected) return
-                injected = true
-                Log.w("FilesPreviewFragment", "showing plain text fallback")
-                val html =
-                    "<pre style='white-space:pre-wrap;word-wrap:break-word;padding:12px;margin:0;color:#ddd;background:#111;'>${android.text.Html.escapeHtml(content)}</pre>"
-                wv.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
                 binding.previewProgress.visibility = View.GONE
             }
 
@@ -371,36 +360,12 @@ class FilesPreviewFragment : Fragment() {
                 wv.setBackgroundColor(0)
                 binding.previewProgress.bringToFront()
                 wv.settings.javaScriptEnabled = true
-                wv.addJavascriptInterface(object {
-                    @JavascriptInterface
-                    fun notifyReady() {
-                        Log.d("FilesPreviewFragment", "notifyReady")
-                        wv.post {
-                            pageReady = true
-                            injectContent()
-                        }
-                    }
-                }, "Android")
                 wv.webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, url: String?) {
                         Log.d("FilesPreviewFragment", "onPageFinished: $url")
                         pageReady = true
                         injectContent()
                         super.onPageFinished(view, url)
-                    }
-
-                    override fun onReceivedError(
-                        view: WebView?,
-                        request: android.webkit.WebResourceRequest?,
-                        error: android.webkit.WebResourceError?
-                    ) {
-                        if (request?.isForMainFrame != false) {
-                            Log.w("FilesPreviewFragment", "onReceivedError: ${error?.description}")
-                            // Allow content injection attempt anyway; local JS may still be usable.
-                            pageReady = true
-                            injectContent()
-                        }
-                        super.onReceivedError(view, request, error)
                     }
 
                     override fun onRenderProcessGone(
@@ -452,15 +417,6 @@ class FilesPreviewFragment : Fragment() {
                 //Log.d("FilesPreviewFragment", "jsString: $jsString")
                 contentJs = jsString
                 injectContent()
-                // Fallback: if the local preview page never becomes ready, don't hang forever.
-                binding.root.postDelayed({
-                    if (_binding == null || !isAdded) return@postDelayed
-                    val wv = webView ?: return@postDelayed
-                    if (!injected) {
-                        Log.w("FilesPreviewFragment", "preview page not ready, using plain text fallback (pageReady=$pageReady)")
-                        showPlainTextFallback(content, wv)
-                    }
-                }, 1500)
             }
         } else {
             Log.d("FilesPreviewFragment", "OTHER - NO PREVIEW")
