@@ -142,26 +142,6 @@
             android:defaultValue="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="Application Information">
-        <Preference
-            android:key="app_info"
-            android:title="About"
-            android:icon="@drawable/md_help_24px"
-            android:summary="More information" />
-
-        <Preference
-            android:key="send_feedback"
-            android:title="Send Feedback"
-            android:icon="@drawable/md_thumb_up_24px"
-            android:summary="Submit Suggestions or Bugs" />
-
-        <Preference
-            android:key="android_settings"
-            android:title="Android Settings"
-            android:icon="@drawable/md_mobile_gear_24px"
-            android:summary="Edit Android Settings" />
-    </PreferenceCategory>
-
     <PreferenceCategory
         android:key="debug_settings"
         android:title="Debugging">
@@ -184,5 +164,13 @@
             android:title="View Logs"
             android:summary="View Application Logs"
             android:icon="@drawable/md_manage_search_24px" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="About">
+        <Preference
+            android:key="app_info"
+            android:title="About"
+            android:icon="@drawable/md_help_24px"
+            android:summary="More information" />
     </PreferenceCategory>
 </PreferenceScreen>
