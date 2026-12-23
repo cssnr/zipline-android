@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
@@ -137,17 +136,6 @@ class AboutFragment : Fragment() {
         val view = inflater.inflate(R.layout.dialog_feedback, null)
 
         val input = view.findViewById<EditText>(R.id.feedback_input)
-        val websiteLink = view.findViewById<TextView>(R.id.website_link)
-        val githubLink = view.findViewById<TextView>(R.id.github_link)
-
-        websiteLink.paint?.isUnderlineText = true
-        websiteLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, websiteLink.tag.toString().toUri()))
-        }
-        githubLink.paint?.isUnderlineText = true
-        githubLink.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, githubLink.tag.toString().toUri()))
-        }
 
         val dialog = MaterialAlertDialogBuilder(ctx)
             .setView(view)

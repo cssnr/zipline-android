@@ -42,36 +42,13 @@
             android:padding="8dp"
             android:autofillHints=""
             android:inputType="textMultiLine"
-            android:minLines="3"
-            android:maxLines="5"
+            android:minLines="5"
+            android:maxLines="7"
             android:maxLength="800"
             android:gravity="top|start"
             android:background="?attr/colorSurfaceContainerLow"
             android:hint="Provide Feedback to Developers." />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <TextView
-        android:id="@+id/website_link"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="?attr/colorPrimary"
-        android:text="Get Support"
-        android:tag="@string/website_url"
-        android:drawablePadding="8dp"
-        app:drawableStartCompat="@drawable/md_captive_portal_24px" />
-    <TextView
-        android:id="@+id/github_link"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:gravity="center_vertical"
-        android:textAppearance="@style/TextAppearance.AppCompat.Medium"
-        android:textColor="?attr/colorPrimary"
-        android:text="View Source Code"
-        android:tag="@string/github_url"
-        android:drawablePadding="8dp"
-        app:drawableStartCompat="@drawable/fa_github" />
 
 </LinearLayout>
 </ScrollView>
