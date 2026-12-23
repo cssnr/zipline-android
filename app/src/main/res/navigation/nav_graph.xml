@@ -33,6 +33,14 @@
             app:enterAnim="@anim/slide_in_left"
             app:popEnterAnim="@anim/slide_in_right"
             app:popExitAnim="@anim/slide_out_right" />
+        <!-- About Action -->
+        <action
+            android:id="@+id/nav_action_settings_about"
+            app:destination="@id/nav_item_about"
+            app:exitAnim="@anim/slide_out_left"
+            app:enterAnim="@anim/slide_in_left"
+            app:popEnterAnim="@anim/slide_in_right"
+            app:popExitAnim="@anim/slide_out_right" />
         <!-- Debug Action -->
         <!--<action-->
         <!--    android:id="@+id/nav_action_settings_logs"-->
@@ -46,6 +54,10 @@
         android:id="@+id/nav_item_settings_widget"
         android:name="org.cssnr.zipline.ui.settings.WidgetSettingsFragment"
         android:label="Widget Settings" />
+    <fragment
+        android:id="@+id/nav_item_about"
+        android:name="org.cssnr.zipline.ui.settings.AboutFragment"
+        android:label="About" />
     <fragment
         android:id="@+id/nav_item_logs"
         android:name="org.cssnr.zipline.ui.settings.logs.LogsFragment"
