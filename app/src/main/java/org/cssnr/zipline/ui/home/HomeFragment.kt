@@ -195,11 +195,11 @@ class HomeFragment : Fragment() {
         val cookieManager = CookieManager.getInstance()
         cookieManager.flush()
 
-        Log.d("Home[onPause]", "webView. onPause() / pauseTimers()")
+        Log.d("Home[onPause]", "webView.onPause()")
         Log.d("Home[onPause]", "webViewState: ${webViewState.size()}")
         _binding?.webView?.saveState(webViewState)
         _binding?.webView?.onPause()
-        _binding?.webView?.pauseTimers()
+        // _binding?.webView?.pauseTimers()
 
         Log.d("Home[onPause]", "ON PAUSE")
         super.onPause()
@@ -208,9 +208,9 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         Log.i("Home[onResume]", "ON RESUME")
         super.onResume()
-        Log.d("Home[onResume]", "webView. onResume() / resumeTimers()")
+        Log.d("Home[onResume]", "webView.onResume()")
         binding.webView.onResume()
-        binding.webView.resumeTimers()
+        // binding.webView.resumeTimers()
     }
 
     @SuppressLint("MissingOnRenderProcessGone")
