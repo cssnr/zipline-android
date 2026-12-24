@@ -154,7 +154,7 @@
                 <TextView
                     android:layout_width="96dp"
                     android:layout_height="wrap_content"
-                    android:text="Updated"
+                    android:text="Changed"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?android:attr/textColorSecondary" />
                 <TextView
@@ -177,7 +177,7 @@
                 <TextView
                     android:layout_width="96dp"
                     android:layout_height="wrap_content"
-                    android:text="Refreshed"
+                    android:text="Updated"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?android:attr/textColorSecondary" />
                 <TextView
