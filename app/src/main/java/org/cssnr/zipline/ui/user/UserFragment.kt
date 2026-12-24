@@ -156,7 +156,7 @@ class UserFragment : Fragment() {
                 if (user.refreshedAt > 0)
                     java.time.Instant.ofEpochMilli(user.refreshedAt).atZone(ZoneId.systemDefault())
                         .format(dateTimeFormat)
-                else "Never"
+                else "Unknown"
         }
 
         viewModel.server.observe(viewLifecycleOwner) { server ->
@@ -186,7 +186,7 @@ class UserFragment : Fragment() {
                 if (server.updatedAt > 0)
                     java.time.Instant.ofEpochMilli(server.updatedAt).atZone(ZoneId.systemDefault())
                         .format(dateTimeFormat)
-                else "Never"
+                else "Unknown"
         }
 
         lifecycleScope.launch {
