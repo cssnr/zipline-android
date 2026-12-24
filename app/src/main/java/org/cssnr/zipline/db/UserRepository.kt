@@ -22,6 +22,7 @@ class UserRepository(private val dao: UserDao) {
             role = user.role,
             totpSecret = resolvedTotpSecret,
             totpEnabled = resolvedTotpEnabled,
+            refreshedAt = System.currentTimeMillis(),
         )
         dao.insertUser(userEntity)
         return userEntity

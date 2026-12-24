@@ -152,6 +152,11 @@ class UserFragment : Fragment() {
             binding.userUpdatedAt.text =
                 ZonedDateTime.parse(user.updatedAt).withZoneSameInstant(ZoneId.systemDefault())
                     .format(dateTimeFormat)
+            binding.userRefreshedAt.text =
+                if (user.refreshedAt > 0)
+                    java.time.Instant.ofEpochMilli(user.refreshedAt).atZone(ZoneId.systemDefault())
+                        .format(dateTimeFormat)
+                else "Never"
         }
 
         viewModel.server.observe(viewLifecycleOwner) { server ->
@@ -177,11 +182,11 @@ class UserFragment : Fragment() {
             }
 
             binding.stats.urls.text = server.urlsCreated.toString()
-
-            //// TODO: Need to save stat updatedAt from server response and not Long...
-            //binding.stats.UpdatedAt.text =
-            //    ZonedDateTime.parse(server.updatedAt).withZoneSameInstant(ZoneId.systemDefault())
-            //        .format(dateTimeFormat)
+            binding.stats.refreshedAt.text =
+                if (server.updatedAt > 0)
+                    java.time.Instant.ofEpochMilli(server.updatedAt).atZone(ZoneId.systemDefault())
+                        .format(dateTimeFormat)
+                else "Never"
         }
 
         lifecycleScope.launch {

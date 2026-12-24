@@ -21,6 +21,7 @@ data class UserEntity(
     val role: String,
     val totpSecret: String?,
     val totpEnabled: Boolean = false,
+    val refreshedAt: Long = 0,
 )
 
 @Dao
