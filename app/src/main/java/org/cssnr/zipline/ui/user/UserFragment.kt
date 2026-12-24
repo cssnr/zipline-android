@@ -194,11 +194,11 @@ class UserFragment : Fragment() {
             var userEntity: UserEntity? = userDao.getUserByUrl(url = savedUrl)
             Log.d(LOG_TAG, "userEntity: $userEntity")
             if (userEntity == null) {
-                // Cache may be empty (e.g. after a DB migration); fetch the authoritative user.
+                // Cache may be empty; fetch the authoritative user.
                 userEntity = try {
                     withContext(Dispatchers.IO) { ctx.updateUser() }
-                } catch (e: IOException) {
-                    Log.e(LOG_TAG, "updateUser IOException: ${e.message}")
+                } catch (e: Exception) {
+                    Log.e(LOG_TAG, "updateUser Exception: ${e.message}")
                     null
                 }
                 Log.d(LOG_TAG, "fetched userEntity: $userEntity")
@@ -803,15 +803,20 @@ class UserFragment : Fragment() {
                     lifecycleScope.launch {
                         val userResponse = try {
                             api.disableTotp(totpCode)
-                        } catch (e: IOException) {
-                            Log.e("disableTotpDialog", "disableTotp IOException: ${e.message}")
-                            AppLogs.d(this@disableTotpDialog, "disableTotpDialog: disableTotp IOException: ${e.message}")
+                        } catch (e: Exception) {
+                            Log.e("disableTotpDialog", "disableTotp Exception: ${e.message}")
+                            AppLogs.d(this@disableTotpDialog, "disableTotpDialog: disableTotp Exception: ${e.message}")
                             null
                         }
                         Log.d("disableTotpDialog", "userResponse: $userResponse")
                         if (userResponse != null) {
-                            // Some API responses omit totpSecret; refetch for authoritative state.
-                            val freshUser = try { api.user() } catch (_: IOException) { null }
+                            // Some API responses omit TOTP fields; refetch for authoritative state.
+                            val freshUser = try {
+                                api.user()
+                            } catch (e: Exception) {
+                                Log.e("disableTotpDialog", "api.user Exception: ${e.message}")
+                                null
+                            }
                             val userToStore = freshUser ?: userResponse
                             val userRepository = UserRepository(dao)
                             val user = userRepository.updateUser(savedUrl, userToStore, totpEnabledOverride = false)
@@ -915,15 +920,20 @@ class UserFragment : Fragment() {
                     lifecycleScope.launch {
                         val userResponse = try {
                             api.enableTotp(totpSecret, totpCode)
-                        } catch (e: IOException) {
-                            Log.e("enableTotpDialog", "enableTotp IOException: ${e.message}")
-                            AppLogs.d(this@enableTotpDialog, "enableTotpDialog: enableTotp IOException: ${e.message}")
+                        } catch (e: Exception) {
+                            Log.e("enableTotpDialog", "enableTotp Exception: ${e.message}")
+                            AppLogs.d(this@enableTotpDialog, "enableTotpDialog: enableTotp Exception: ${e.message}")
                             null
                         }
                         Log.d("enableTotpDialog", "userResponse: $userResponse")
                         if (userResponse != null) {
-                            // Some API responses omit totpSecret; refetch for authoritative state.
-                            val freshUser = try { api.user() } catch (_: IOException) { null }
+                            // Some API responses omit TOTP fields; refetch for authoritative state.
+                            val freshUser = try {
+                                api.user()
+                            } catch (e: Exception) {
+                                Log.e("enableTotpDialog", "api.user Exception: ${e.message}")
+                                null
+                            }
                             val userToStore = freshUser ?: userResponse
                             val userRepository = UserRepository(dao)
                             val user = userRepository.updateUser(savedUrl, userToStore, totpEnabledOverride = true)
@@ -1010,7 +1020,7 @@ suspend fun Context.updateStats(): ServerEntity? {
     return null
 }
 
-suspend fun Context.updateUser(): UserEntity? {
+suspend fun Context.updateUser(totpEnabledOverride: Boolean? = null): UserEntity? {
     Log.d("updateUser", "updateUser")
     val preferences = PreferenceManager.getDefaultSharedPreferences(this)
     val savedUrl = preferences.getString("ziplineUrl", null).toString()
@@ -1025,14 +1035,14 @@ suspend fun Context.updateUser(): UserEntity? {
     Log.d("updateUser", "user: $user")
     AppLogs.d(this, "updateUser: id=${user.id} username=${user.username}")
     val repo = UserRepository(UserDatabase.getInstance(this).userDao())
-    val userEntity: UserEntity = repo.updateUser(savedUrl, user)
+    val userEntity: UserEntity = repo.updateUser(savedUrl, user, totpEnabledOverride = totpEnabledOverride)
     Log.d("updateUser", "repo.updateUser: DONE")
     return userEntity
 }
 
-suspend fun Activity.updateUserActivity(): UserEntity? {
+suspend fun Activity.updateUserActivity(totpEnabledOverride: Boolean? = null): UserEntity? {
     Log.d("updateUserActivity", "calling: updateUser()")
-    val user = updateUser()
+    val user = updateUser(totpEnabledOverride)
     if (user != null) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(this)
         val savedUrl = preferences.getString("ziplineUrl", null).toString()

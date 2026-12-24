@@ -411,6 +411,25 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
+                // Refresh user cache migrated from DB v1 -> v2 so totpEnabled is populated
+                if (savedUrl != null && !authToken.isNullOrEmpty()) {
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            val userDao: UserDao =
+                                UserDatabase.getInstance(this@MainActivity).userDao()
+                            val user = userDao.getUserByUrl(savedUrl)
+                            if (user != null && user.refreshedAt == 0L) {
+                                try {
+                                    updateUserActivity()
+                                } catch (e: Exception) {
+                                    Log.e(LOG_TAG, "onCreate Refresh User Exception: ${e.message}")
+                                    AppLogs.d(this@MainActivity, "updateUserActivity: ${e.message}")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Delete Old Text Log
                 if (111L in (previousVersionCode + 1)..currentVersionCode) {
                     Log.i(LOG_TAG, "DELETING OLD LOG FILE - debug_log.txt")

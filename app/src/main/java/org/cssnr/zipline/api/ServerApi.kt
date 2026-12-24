@@ -563,7 +563,7 @@ class ServerApi(private val context: Context, url: String? = null) {
         @param:Json(name = "sessions") val sessions: List<Session> = emptyList(),
         //@param:Json(name = "oauthProviders") val oauthProviders: List<String>,
         @param:Json(name = "totpSecret") val totpSecret: String? = null,
-        @param:Json(name = "totpEnabled") val totpEnabled: Boolean = false,
+        @param:Json(name = "totpEnabled") val totpEnabled: Boolean? = null,
         //@param:Json(name = "quota") val quota: String?,
     )
 
