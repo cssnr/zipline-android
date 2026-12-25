@@ -8,6 +8,7 @@ import android.content.Context.CLIPBOARD_SERVICE
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.util.Base64
 import android.util.Log
@@ -59,10 +60,10 @@ import org.cssnr.zipline.ui.showSnackbar
 import java.io.File
 import java.io.IOException
 import java.math.RoundingMode
-import java.time.ZoneId
+import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Date
 import java.util.Locale
 
 class UserFragment : Fragment() {
@@ -80,6 +81,17 @@ class UserFragment : Fragment() {
 
     companion object {
         const val LOG_TAG = "UserFragment"
+    }
+
+    private fun formatDateTime(ctx: Context, instant: Instant): String {
+        val date = Date.from(instant)
+        val dateFormat = DateFormat.getMediumDateFormat(ctx)
+        val timePattern = DateFormat.getBestDateTimePattern(
+            Locale.getDefault(),
+            if (DateFormat.is24HourFormat(ctx)) "Hms" else "hms",
+        )
+        val timeFormat = SimpleDateFormat(timePattern, Locale.getDefault())
+        return "${dateFormat.format(date)}, ${timeFormat.format(date)}"
     }
 
     override fun onCreateView(
@@ -113,11 +125,6 @@ class UserFragment : Fragment() {
         val ctx = requireContext()
         val mainActivity = requireActivity()
 
-        //val dateFormat = DateFormat.getDateFormat(ctx)
-        //val timeFormat = DateFormat.getTimeFormat(ctx)
-        //val customFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val dateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-
         val savedUrl = preferences.getString("ziplineUrl", null).toString()
         binding.headingHost.text = savedUrl.toUri().host
 
@@ -136,26 +143,13 @@ class UserFragment : Fragment() {
             binding.headingName.text = user.username
             binding.userId.text = user.id
 
-            //binding.userCreatedAt.text =
-            //    DateFormat.getTimeFormat(ctx).format(Date.from(Instant.parse(user.createdAt)))
-
-            //val updatedAt = Date.from(Instant.parse(user.updatedAt))
-            //binding.userUpdatedAt.text =
-            //    "${dateFormat.format(updatedAt)} ${timeFormat.format(updatedAt)}"
-
-            //binding.userUpdatedAt.text =
-            //    customFormat.format(Date.from(Instant.parse(user.updatedAt)))
-
             binding.userCreatedAt.text =
-                ZonedDateTime.parse(user.createdAt).withZoneSameInstant(ZoneId.systemDefault())
-                    .format(dateTimeFormat)
+                formatDateTime(ctx, ZonedDateTime.parse(user.createdAt).toInstant())
             binding.userUpdatedAt.text =
-                ZonedDateTime.parse(user.updatedAt).withZoneSameInstant(ZoneId.systemDefault())
-                    .format(dateTimeFormat)
+                formatDateTime(ctx, ZonedDateTime.parse(user.updatedAt).toInstant())
             binding.userRefreshedAt.text =
                 if (user.refreshedAt > 0)
-                    java.time.Instant.ofEpochMilli(user.refreshedAt).atZone(ZoneId.systemDefault())
-                        .format(dateTimeFormat)
+                    formatDateTime(ctx, Instant.ofEpochMilli(user.refreshedAt))
                 else "Unknown"
         }
 
@@ -184,8 +178,7 @@ class UserFragment : Fragment() {
             binding.stats.urls.text = server.urlsCreated.toString()
             binding.stats.refreshedAt.text =
                 if (server.updatedAt > 0)
-                    java.time.Instant.ofEpochMilli(server.updatedAt).atZone(ZoneId.systemDefault())
-                        .format(dateTimeFormat)
+                    formatDateTime(ctx, Instant.ofEpochMilli(server.updatedAt))
                 else "Unknown"
         }
 
