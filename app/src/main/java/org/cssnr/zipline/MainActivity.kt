@@ -433,6 +433,7 @@ class MainActivity : AppCompatActivity() {
                         UserDatabase.getInstance(this@MainActivity).userDao()
                     val user = userDao.getUserByUrl(savedUrl)
                     if (user != null && user.refreshedAt == 0L) {
+                        Log.d(LOG_TAG, "DB v1 -> v2 Update Required: $previousVersionCode -> $currentVersionCode")
                         try {
                             updateUserActivity()
                         } catch (e: Exception) {
