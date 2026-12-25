@@ -39,12 +39,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.cssnr.zipline.MainActivity
 import org.cssnr.zipline.R
 import org.cssnr.zipline.api.ServerApi
 import org.cssnr.zipline.api.ServerApi.LoginData
 import org.cssnr.zipline.databinding.FragmentLoginBinding
+import org.cssnr.zipline.db.UserDatabase
+import org.cssnr.zipline.db.UserRepository
 import org.cssnr.zipline.log.AppLogs
 import org.cssnr.zipline.ui.files.FilesViewModel
 import org.cssnr.zipline.ui.user.updateAvatarActivity
@@ -297,6 +300,28 @@ class LoginFragment : Fragment() {
             val ctx = requireContext()
             val activity = requireActivity()
 
+            // TOTP state from the login response is authoritative; carry it through
+            // the follow-up /api/user refresh in case that response omits TOTP fields.
+            val usedTotp = !code.isNullOrBlank()
+            val totpOverride = when {
+                auth.user?.totpEnabled == true -> true
+                usedTotp -> true
+                else -> null
+            }
+
+            // Save user from login response immediately.
+            auth.user?.let { loginUser ->
+                try {
+                    withContext(Dispatchers.IO) {
+                        val dao = UserDatabase.getInstance(ctx).userDao()
+                        val repo = UserRepository(dao)
+                        repo.updateUser(host, loginUser, totpEnabledOverride = totpOverride)
+                    }
+                } catch (e: Exception) {
+                    Log.w(LOG_TAG, "Failed to store login user: ${e.message}")
+                }
+            }
+
             // NOTE: This updates in the background and does not block
             CoroutineScope(Dispatchers.IO).launch {
                 try {
@@ -319,7 +344,7 @@ class LoginFragment : Fragment() {
                 }
                 val task2 = async {
                     try {
-                        activity.updateUserActivity()
+                        activity.updateUserActivity(totpOverride)
                     } catch (e: IOException) {
                         Log.e(LOG_TAG, "updateUserActivity IOException: ${e.message}")
                         AppLogs.d(ctx, "LoginFragment: updateUserActivity IOException: ${e.message}")

@@ -8,6 +8,7 @@ node_modules/
 build/
 dist/
 out/
+*.apk
 *.dll
 *.exe
 .gradle/

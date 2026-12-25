@@ -8,6 +8,7 @@ import android.content.Context.CLIPBOARD_SERVICE
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.util.Base64
 import android.util.Log
@@ -59,10 +60,10 @@ import org.cssnr.zipline.ui.showSnackbar
 import java.io.File
 import java.io.IOException
 import java.math.RoundingMode
-import java.time.ZoneId
+import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Date
 import java.util.Locale
 
 class UserFragment : Fragment() {
@@ -80,6 +81,17 @@ class UserFragment : Fragment() {
 
     companion object {
         const val LOG_TAG = "UserFragment"
+    }
+
+    private fun formatDateTime(ctx: Context, instant: Instant): String {
+        val date = Date.from(instant)
+        val dateFormat = DateFormat.getMediumDateFormat(ctx)
+        val timePattern = DateFormat.getBestDateTimePattern(
+            Locale.getDefault(),
+            if (DateFormat.is24HourFormat(ctx)) "Hms" else "hms",
+        )
+        val timeFormat = SimpleDateFormat(timePattern, Locale.getDefault())
+        return "${dateFormat.format(date)}, ${timeFormat.format(date)}"
     }
 
     override fun onCreateView(
@@ -113,11 +125,6 @@ class UserFragment : Fragment() {
         val ctx = requireContext()
         val mainActivity = requireActivity()
 
-        //val dateFormat = DateFormat.getDateFormat(ctx)
-        //val timeFormat = DateFormat.getTimeFormat(ctx)
-        //val customFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val dateTimeFormat = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-
         val savedUrl = preferences.getString("ziplineUrl", null).toString()
         binding.headingHost.text = savedUrl.toUri().host
 
@@ -125,7 +132,7 @@ class UserFragment : Fragment() {
             Log.i(LOG_TAG, "viewModel.user.observe - user: $user")
             if (user == null) return@observe
 
-            val totpEnabled = user.totpSecret?.isNotEmpty() == true
+            val totpEnabled = user.totpEnabled || user.totpSecret?.isNotEmpty() == true
             Log.i(LOG_TAG, "totpEnabled: $totpEnabled")
             binding.enableTotp.visibility = if (totpEnabled) View.GONE else View.VISIBLE
             binding.disableTotp.visibility = if (totpEnabled) View.VISIBLE else View.GONE
@@ -136,22 +143,14 @@ class UserFragment : Fragment() {
             binding.headingName.text = user.username
             binding.userId.text = user.id
 
-            //binding.userCreatedAt.text =
-            //    DateFormat.getTimeFormat(ctx).format(Date.from(Instant.parse(user.createdAt)))
-
-            //val updatedAt = Date.from(Instant.parse(user.updatedAt))
-            //binding.userUpdatedAt.text =
-            //    "${dateFormat.format(updatedAt)} ${timeFormat.format(updatedAt)}"
-
-            //binding.userUpdatedAt.text =
-            //    customFormat.format(Date.from(Instant.parse(user.updatedAt)))
-
             binding.userCreatedAt.text =
-                ZonedDateTime.parse(user.createdAt).withZoneSameInstant(ZoneId.systemDefault())
-                    .format(dateTimeFormat)
+                formatDateTime(ctx, ZonedDateTime.parse(user.createdAt).toInstant())
             binding.userUpdatedAt.text =
-                ZonedDateTime.parse(user.updatedAt).withZoneSameInstant(ZoneId.systemDefault())
-                    .format(dateTimeFormat)
+                formatDateTime(ctx, ZonedDateTime.parse(user.updatedAt).toInstant())
+            binding.userRefreshedAt.text =
+                if (user.refreshedAt > 0)
+                    formatDateTime(ctx, Instant.ofEpochMilli(user.refreshedAt))
+                else "Unknown"
         }
 
         viewModel.server.observe(viewLifecycleOwner) { server ->
@@ -177,17 +176,26 @@ class UserFragment : Fragment() {
             }
 
             binding.stats.urls.text = server.urlsCreated.toString()
-
-            //// TODO: Need to save stat updatedAt from server response and not Long...
-            //binding.stats.UpdatedAt.text =
-            //    ZonedDateTime.parse(server.updatedAt).withZoneSameInstant(ZoneId.systemDefault())
-            //        .format(dateTimeFormat)
+            binding.stats.refreshedAt.text =
+                if (server.updatedAt > 0)
+                    formatDateTime(ctx, Instant.ofEpochMilli(server.updatedAt))
+                else "Unknown"
         }
 
         lifecycleScope.launch {
             val userDao: UserDao = UserDatabase.getInstance(ctx).userDao()
-            val userEntity: UserEntity? = userDao.getUserByUrl(url = savedUrl)
+            var userEntity: UserEntity? = userDao.getUserByUrl(url = savedUrl)
             Log.d(LOG_TAG, "userEntity: $userEntity")
+            if (userEntity == null) {
+                // Cache may be empty; fetch the authoritative user.
+                userEntity = try {
+                    withContext(Dispatchers.IO) { ctx.updateUser() }
+                } catch (e: Exception) {
+                    Log.e(LOG_TAG, "updateUser Exception: ${e.message}")
+                    null
+                }
+                Log.d(LOG_TAG, "fetched userEntity: $userEntity")
+            }
             if (userEntity != null) {
                 viewModel.user.value = userEntity
             }
@@ -486,6 +494,13 @@ class UserFragment : Fragment() {
                     }
                 }
                 .show()
+        }
+
+        binding.copyUrlBtn.setOnClickListener {
+            Log.d(LOG_TAG, "binding.copyUrlBtn.setOnClickListener")
+            val clipboard = ctx.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("URL", savedUrl))
+            ctx.showSnackbar("URL copied to clipboard.")
         }
 
         binding.logOutBtn.setOnClickListener {
@@ -788,17 +803,27 @@ class UserFragment : Fragment() {
                     lifecycleScope.launch {
                         val userResponse = try {
                             api.disableTotp(totpCode)
-                        } catch (e: IOException) {
-                            Log.e("disableTotpDialog", "disableTotp IOException: ${e.message}")
-                            AppLogs.d(this@disableTotpDialog, "disableTotpDialog: disableTotp IOException: ${e.message}")
+                        } catch (e: Exception) {
+                            Log.e("disableTotpDialog", "disableTotp Exception: ${e.message}")
+                            AppLogs.d(this@disableTotpDialog, "disableTotpDialog: disableTotp Exception: ${e.message}")
                             null
                         }
                         Log.d("disableTotpDialog", "userResponse: $userResponse")
                         if (userResponse != null) {
+                            // Some API responses omit TOTP fields; refetch for authoritative state.
+                            val freshUser = try {
+                                api.user()
+                            } catch (e: Exception) {
+                                Log.e("disableTotpDialog", "api.user Exception: ${e.message}")
+                                null
+                            }
+                            val userToStore = freshUser ?: userResponse
                             val userRepository = UserRepository(dao)
-                            val user = userRepository.updateUser(savedUrl, userResponse)
+                            val user = userRepository.updateUser(savedUrl, userToStore, totpEnabledOverride = false)
                             Log.d("disableTotpDialog", "user: $user")
                             viewModel.user.value = user
+                            viewModel.totpSecret.value = null
+                            viewModel.totpQrcode.value = null
                             val message = "TOTP Disabled!"
                             this@disableTotpDialog.showSnackbar(message)
                             dialog.dismiss()
@@ -895,17 +920,27 @@ class UserFragment : Fragment() {
                     lifecycleScope.launch {
                         val userResponse = try {
                             api.enableTotp(totpSecret, totpCode)
-                        } catch (e: IOException) {
-                            Log.e("enableTotpDialog", "enableTotp IOException: ${e.message}")
-                            AppLogs.d(this@enableTotpDialog, "enableTotpDialog: enableTotp IOException: ${e.message}")
+                        } catch (e: Exception) {
+                            Log.e("enableTotpDialog", "enableTotp Exception: ${e.message}")
+                            AppLogs.d(this@enableTotpDialog, "enableTotpDialog: enableTotp Exception: ${e.message}")
                             null
                         }
                         Log.d("enableTotpDialog", "userResponse: $userResponse")
                         if (userResponse != null) {
+                            // Some API responses omit TOTP fields; refetch for authoritative state.
+                            val freshUser = try {
+                                api.user()
+                            } catch (e: Exception) {
+                                Log.e("enableTotpDialog", "api.user Exception: ${e.message}")
+                                null
+                            }
+                            val userToStore = freshUser ?: userResponse
                             val userRepository = UserRepository(dao)
-                            val user = userRepository.updateUser(savedUrl, userResponse)
+                            val user = userRepository.updateUser(savedUrl, userToStore, totpEnabledOverride = true)
                             Log.d("enableTotpDialog", "user: $user")
                             viewModel.user.value = user
+                            viewModel.totpSecret.value = null
+                            viewModel.totpQrcode.value = null
                             val message = "TOTP Enabled!"
                             this@enableTotpDialog.showSnackbar(message)
                             dialog.dismiss()
@@ -985,7 +1020,7 @@ suspend fun Context.updateStats(): ServerEntity? {
     return null
 }
 
-suspend fun Context.updateUser(): UserEntity? {
+suspend fun Context.updateUser(totpEnabledOverride: Boolean? = null): UserEntity? {
     Log.d("updateUser", "updateUser")
     val preferences = PreferenceManager.getDefaultSharedPreferences(this)
     val savedUrl = preferences.getString("ziplineUrl", null).toString()
@@ -1000,14 +1035,14 @@ suspend fun Context.updateUser(): UserEntity? {
     Log.d("updateUser", "user: $user")
     AppLogs.d(this, "updateUser: id=${user.id} username=${user.username}")
     val repo = UserRepository(UserDatabase.getInstance(this).userDao())
-    val userEntity: UserEntity = repo.updateUser(savedUrl, user)
+    val userEntity: UserEntity = repo.updateUser(savedUrl, user, totpEnabledOverride = totpEnabledOverride)
     Log.d("updateUser", "repo.updateUser: DONE")
     return userEntity
 }
 
-suspend fun Activity.updateUserActivity(): UserEntity? {
+suspend fun Activity.updateUserActivity(totpEnabledOverride: Boolean? = null): UserEntity? {
     Log.d("updateUserActivity", "calling: updateUser()")
-    val user = updateUser()
+    val user = updateUser(totpEnabledOverride)
     if (user != null) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(this)
         val savedUrl = preferences.getString("ziplineUrl", null).toString()

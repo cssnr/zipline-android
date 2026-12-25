@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "users")
 data class UserEntity(
@@ -19,7 +21,9 @@ data class UserEntity(
     val createdAt: String,
     val updatedAt: String,
     val role: String,
-    val totpSecret: String?
+    val totpSecret: String?,
+    val totpEnabled: Boolean = false,
+    val refreshedAt: Long = 0,
 )
 
 @Dao
@@ -34,11 +38,18 @@ interface UserDao {
     suspend fun deleteAll()
 }
 
-@Database(entities = [UserEntity::class], version = 1, exportSchema = false)
+@Database(entities = [UserEntity::class], version = 2, exportSchema = false)
 abstract class UserDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE users ADD COLUMN totpEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE users ADD COLUMN refreshedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var instance: UserDatabase? = null
 
@@ -49,6 +60,7 @@ abstract class UserDatabase : RoomDatabase() {
                     UserDatabase::class.java,
                     "user-database"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration(true)
                     .build().also { instance = it }
             }

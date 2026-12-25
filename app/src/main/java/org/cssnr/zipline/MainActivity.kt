@@ -424,6 +424,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // One-time backfill: refresh cached user so fields added in DB v1 -> v2 (e.g. totpEnabled) are populated.
+        // Guarded by refreshedAt == 0L so it retries on failure and runs only once after a successful refresh.
+        if (savedUrl != null && !authToken.isNullOrEmpty()) {
+            lifecycleScope.launch {
+                withContext(Dispatchers.IO) {
+                    val userDao: UserDao =
+                        UserDatabase.getInstance(this@MainActivity).userDao()
+                    val user = userDao.getUserByUrl(savedUrl)
+                    if (user != null && user.refreshedAt == 0L) {
+                        Log.d(LOG_TAG, "DB v1 -> v2 Update Required: $previousVersionCode -> $currentVersionCode")
+                        try {
+                            updateUserActivity()
+                        } catch (e: Exception) {
+                            Log.e(LOG_TAG, "onCreate Refresh User Exception: ${e.message}")
+                            AppLogs.d(this@MainActivity, "updateUserActivity: ${e.message}")
+                        }
+                    }
+                }
+            }
+        }
+
         if (previousVersionCode != currentVersionCode) {
             Log.d(LOG_TAG, "preferences.edit - previous_version_code: $currentVersionCode")
             preferences.edit { putLong("previous_version_code", currentVersionCode) }
