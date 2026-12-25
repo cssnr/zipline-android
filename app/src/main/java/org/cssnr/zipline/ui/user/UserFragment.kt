@@ -496,6 +496,13 @@ class UserFragment : Fragment() {
                 .show()
         }
 
+        binding.copyUrlBtn.setOnClickListener {
+            Log.d(LOG_TAG, "binding.copyUrlBtn.setOnClickListener")
+            val clipboard = ctx.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("URL", savedUrl))
+            ctx.showSnackbar("URL copied to clipboard.")
+        }
+
         binding.logOutBtn.setOnClickListener {
             Log.d(LOG_TAG, "binding.logOutBtn.setOnClickListener")
 
