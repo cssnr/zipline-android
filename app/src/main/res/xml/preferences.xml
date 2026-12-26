@@ -164,7 +164,7 @@
             android:key="enable_debug_logs"
             android:title="Enable Application Logs"
             android:summary="For Local Debugging"
-            android:icon="@drawable/md_bug_report_24px" />
+            android:icon="@drawable/md_list_alt_24px" />
 
         <Preference
             android:key="view_logs"
