@@ -21,9 +21,7 @@ import org.cssnr.zipline.MainActivity
 import org.cssnr.zipline.R
 import org.cssnr.zipline.db.ServerDao
 import org.cssnr.zipline.db.ServerDatabase
-import org.cssnr.zipline.log.AppLogs
-import org.cssnr.zipline.ui.user.updateStats
-import java.io.IOException
+import org.cssnr.zipline.work.enqueueOneTimeWorkRequest
 
 class WidgetProvider : AppWidgetProvider() {
 
@@ -32,25 +30,7 @@ class WidgetProvider : AppWidgetProvider() {
         Log.i("Widget[onReceive]", "intent: $intent")
 
         if (intent.action == "org.cssnr.zipline.REFRESH_WIDGET") {
-            val appWidgetId = intent.getIntExtra(
-                AppWidgetManager.EXTRA_APPWIDGET_ID,
-                AppWidgetManager.INVALID_APPWIDGET_ID
-            )
-            if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-                return
-            }
-            Log.i("Widget[onReceive]", "CoroutineScope.launch: START")
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    context.updateStats()
-                } catch (e: IOException) {
-                    Log.e("Widget[onReceive]", "updateStats IOException: ${e.message}")
-                    AppLogs.d(context, "WidgetProvider: updateStats IOException: ${e.message}")
-                }
-                val appWidgetManager = AppWidgetManager.getInstance(context)
-                onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
-                Log.i("Widget[onReceive]", "CoroutineScope.launch: DONE")
-            }
+            context.enqueueOneTimeWorkRequest()
         }
     }
 
