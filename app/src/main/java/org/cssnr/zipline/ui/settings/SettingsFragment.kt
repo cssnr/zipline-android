@@ -314,6 +314,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 .setMessage("Reports are only sent when the app crashes. This helps fix bugs and no personal data is sent.")
                 .setPositiveButton("Disable Anyway") { _, _ ->
                     Log.d("toggleCrashlytics", "DISABLE Crashlytics")
+                    Firebase.analytics.logEvent("disable_crashlytics", null)
                     FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = false
                     switchPreference.isChecked = false
                 }
