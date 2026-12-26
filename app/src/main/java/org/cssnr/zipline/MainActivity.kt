@@ -47,6 +47,9 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.signature.ObjectKey
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.shape.CornerFamily
+import com.google.firebase.Firebase
+import com.google.firebase.analytics.analytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -262,6 +265,14 @@ class MainActivity : AppCompatActivity() {
         // Set Default Preferences
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false)
         PreferenceManager.setDefaultValues(this, R.xml.preferences_widget, false)
+
+        // Apply Firebase collection preferences
+        val analyticsEnabled = preferences.getBoolean("analytics_enabled", true)
+        val crashlyticsEnabled = preferences.getBoolean("crashlytics_enabled", true)
+        Log.d(LOG_TAG, "analytics_enabled: $analyticsEnabled")
+        Log.d(LOG_TAG, "crashlytics_enabled: $crashlyticsEnabled")
+        Firebase.analytics.setAnalyticsCollectionEnabled(analyticsEnabled)
+        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(crashlyticsEnabled)
 
         // Update Status Bar
         //window.statusBarColor = Color.TRANSPARENT

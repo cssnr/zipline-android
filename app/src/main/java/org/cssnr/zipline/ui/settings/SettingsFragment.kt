@@ -23,6 +23,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.launch
 import org.cssnr.zipline.R
 import org.cssnr.zipline.ui.dialogs.FolderFragment
@@ -222,6 +223,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             false
         }
 
+        // Toggle Crashlytics
+        val crashlyticsEnabled = findPreference<SwitchPreferenceCompat>("crashlytics_enabled")
+        crashlyticsEnabled?.setOnPreferenceChangeListener { _, newValue ->
+            Log.d("crashlyticsEnabled", "crashlytics_enabled: $newValue")
+            ctx.toggleCrashlytics(crashlyticsEnabled, newValue)
+            false
+        }
+
         // Show App Info
         val aboutPref = findPreference<Preference>("app_info")
         val packageInfo = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
@@ -290,6 +299,29 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     Log.d("toggleAnalytics", "DISABLE Analytics")
                     Firebase.analytics.logEvent("disable_analytics", null)
                     Firebase.analytics.setAnalyticsCollectionEnabled(false)
+                    switchPreference.isChecked = false
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
+
+    private fun Context.toggleCrashlytics(
+        switchPreference: SwitchPreferenceCompat,
+        newValue: Any,
+    ) {
+        Log.d("toggleCrashlytics", "newValue: $newValue")
+        if (newValue as Boolean) {
+            Log.d("toggleCrashlytics", "ENABLE Crashlytics")
+            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
+            switchPreference.isChecked = true
+        } else {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Please Reconsider")
+                .setMessage("Crash reports are only used to diagnose crashes and fix bugs.")
+                .setPositiveButton("Disable Anyway") { _, _ ->
+                    Log.d("toggleCrashlytics", "DISABLE Crashlytics")
+                    FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(false)
                     switchPreference.isChecked = false
                 }
                 .setNegativeButton("Cancel", null)
