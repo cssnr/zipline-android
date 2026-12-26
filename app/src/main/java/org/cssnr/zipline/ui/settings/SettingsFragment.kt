@@ -306,15 +306,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
         Log.d("toggleCrashlytics", "newValue: $newValue")
         if (newValue as Boolean) {
             Log.d("toggleCrashlytics", "ENABLE Crashlytics")
-            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
+            FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = true
             switchPreference.isChecked = true
         } else {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Please Reconsider")
-                .setMessage("Crash reports are only used to diagnose crashes and fix bugs.")
+                .setMessage("Reports are only sent when the app crashes. This helps fix bugs and no personal data is sent.")
                 .setPositiveButton("Disable Anyway") { _, _ ->
                     Log.d("toggleCrashlytics", "DISABLE Crashlytics")
-                    FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(false)
+                    FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = false
                     switchPreference.isChecked = false
                 }
                 .setNegativeButton("Cancel", null)
