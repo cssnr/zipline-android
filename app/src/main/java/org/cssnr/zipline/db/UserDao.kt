@@ -12,6 +12,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "users")
 data class UserEntity(
@@ -33,6 +34,9 @@ interface UserDao {
 
     @Query("SELECT * FROM users WHERE url = :url LIMIT 1")
     suspend fun getUserByUrl(url: String): UserEntity?
+
+    @Query("SELECT * FROM users WHERE url = :url LIMIT 1")
+    fun getUserByUrlFlow(url: String): Flow<UserEntity?>
 
     @Query("DELETE FROM users")
     suspend fun deleteAll()

@@ -31,7 +31,9 @@ import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.setFragmentResultListener
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
@@ -111,6 +113,28 @@ class UserFragment : Fragment() {
         _binding = null
     }
 
+    override fun onResume() {
+        super.onResume()
+        Log.d(LOG_TAG, "onResume")
+        loadAvatar()
+    }
+
+    private fun loadAvatar() {
+        val ctx = context ?: return
+        val avatarFile = File(ctx.filesDir, "avatar.png")
+        if (avatarFile.exists()) {
+            val signature = ObjectKey(avatarFile.lastModified())
+            _binding?.appIcon?.let {
+                Log.i(LOG_TAG, "GLIDE LOAD - binding.appIcon: $avatarFile")
+                Glide.with(it).load(avatarFile).signature(signature).into(it)
+            }
+            activity?.findViewById<ImageView>(R.id.header_image)?.let {
+                Log.i(LOG_TAG, "GLIDE LOAD - header_image: $avatarFile")
+                Glide.with(it).load(avatarFile).signature(signature).into(it)
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         Log.d(LOG_TAG, "onViewCreated: ${savedInstanceState?.size()}")
@@ -182,29 +206,37 @@ class UserFragment : Fragment() {
                 else "Unknown"
         }
 
-        lifecycleScope.launch {
-            val userDao: UserDao = UserDatabase.getInstance(ctx).userDao()
-            var userEntity: UserEntity? = userDao.getUserByUrl(url = savedUrl)
-            Log.d(LOG_TAG, "userEntity: $userEntity")
-            if (userEntity == null) {
-                // Cache may be empty; fetch the authoritative user.
-                userEntity = try {
-                    withContext(Dispatchers.IO) { ctx.updateUser() }
-                } catch (e: Exception) {
-                    Log.e(LOG_TAG, "updateUser Exception: ${e.message}")
-                    null
+        // Observe DB so widget/background updates refresh the page live and on resume.
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val userDao: UserDao = UserDatabase.getInstance(ctx).userDao()
+                launch {
+                    userDao.getUserByUrlFlow(url = savedUrl).collect { userEntity ->
+                        Log.d(LOG_TAG, "userEntity: $userEntity")
+                        val resolved = userEntity ?: try {
+                            // Cache may be empty; fetch the authoritative user.
+                            withContext(Dispatchers.IO) { ctx.updateUser() }
+                        } catch (e: Exception) {
+                            Log.e(LOG_TAG, "updateUser Exception: ${e.message}")
+                            null
+                        }
+                        Log.d(LOG_TAG, "resolved userEntity: $resolved")
+                        if (resolved != null) {
+                            viewModel.user.value = resolved
+                        }
+                    }
                 }
-                Log.d(LOG_TAG, "fetched userEntity: $userEntity")
-            }
-            if (userEntity != null) {
-                viewModel.user.value = userEntity
-            }
 
-            val serverDao: ServerDao = ServerDatabase.getInstance(ctx).serverDao()
-            val server: ServerEntity? = serverDao.get(savedUrl)
-            Log.d(LOG_TAG, "server: $server")
-            if (server != null) {
-                viewModel.server.value = server
+                val serverDao: ServerDao = ServerDatabase.getInstance(ctx).serverDao()
+                launch {
+                    serverDao.getFlow(savedUrl).collect { server ->
+                        Log.d(LOG_TAG, "server: $server")
+                        if (server != null) {
+                            viewModel.server.value = server
+                            loadAvatar()
+                        }
+                    }
+                }
             }
         }
 
@@ -228,11 +260,7 @@ class UserFragment : Fragment() {
 
         val avatarFile = File(ctx.filesDir, "avatar.png")
         Log.d(LOG_TAG, "avatarFile: $avatarFile")
-        if (avatarFile.exists()) {
-            Log.i(LOG_TAG, "GLIDE LOAD - binding.appIcon: $avatarFile")
-            Glide.with(binding.appIcon).load(avatarFile)
-                .signature(ObjectKey(avatarFile.lastModified())).into(binding.appIcon)
-        }
+        loadAvatar()
 
         setFragmentResultListener("CropFragment") { _, bundle ->
             // NOTE: Parameter _ is the requestKey

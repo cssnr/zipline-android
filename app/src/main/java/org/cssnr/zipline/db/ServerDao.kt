@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 // NOTE: Currently this is only used for stats
 @Entity(tableName = "servers")
@@ -35,6 +36,9 @@ interface ServerDao {
 
     @Query("SELECT * FROM servers WHERE url = :url LIMIT 1")
     suspend fun get(url: String): ServerEntity?
+
+    @Query("SELECT * FROM servers WHERE url = :url LIMIT 1")
+    fun getFlow(url: String): Flow<ServerEntity?>
 
     //@Query("SELECT * FROM servers ORDER BY ROWID")
     //fun getAll(): List<ServerEntity>
