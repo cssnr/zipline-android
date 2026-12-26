@@ -75,7 +75,7 @@ _We are also developing a browser addon for all major browsers including Firefox
 
 <br />
 
-[![QR Code Google Play](https://raw.githubusercontent.com/smashedr/repo-images/refs/heads/master/zipline/android/qr-code-google.png)](https://play.google.com/store/apps/details?id=org.cssnr.zipline)
+[![QR Code Google Play](https://raw.githubusercontent.com/smashedr/repo-images/refs/heads/master/zipline/android/qr-code-google.png)](https://github.com/cssnr/zipline-android/discussions/25)
 
 </details>
 
