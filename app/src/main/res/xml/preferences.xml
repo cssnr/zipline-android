@@ -149,7 +149,14 @@
             android:key="analytics_enabled"
             android:title="Enable Analytics"
             android:icon="@drawable/md_monitoring_24px"
-            android:summary="Help Fix Bugs"
+            android:summary="Help improve the application"
+            android:defaultValue="true" />
+
+        <SwitchPreferenceCompat
+            android:key="crashlytics_enabled"
+            android:title="Enable Crashlytics"
+            android:icon="@drawable/md_bug_report_24px"
+            android:summary="Send crash reports only"
             android:defaultValue="true" />
 
         <SwitchPreferenceCompat
@@ -157,7 +164,7 @@
             android:key="enable_debug_logs"
             android:title="Enable Application Logs"
             android:summary="For Local Debugging"
-            android:icon="@drawable/md_bug_report_24px" />
+            android:icon="@drawable/md_list_alt_24px" />
 
         <Preference
             android:key="view_logs"
